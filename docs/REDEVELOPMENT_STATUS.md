@@ -81,3 +81,16 @@ Verification: code is committed to the development branch. The application has n
 ## Verification automation
 
 Added `.github/workflows/verify.yml` to run `npm ci`, `npm run typecheck` and `npm run build` on pushes to the main and redevelopment branches and on pull requests into main. The GitHub Actions run has not yet been confirmed; no successful build or typecheck is claimed.
+
+## 2026-12-12 — Document intelligence phase
+
+- Added multimodal message support to the existing OpenRouter gateway so vision-capable models can receive uploaded image data without exposing provider keys to the browser.
+- Added image OCR for JPG, PNG and WebP resources. OCR uses `STUDYMATE_OCR_MODEL`, which must name a vision-capable model already included in `OPENROUTER_MODEL` or `OPENROUTER_FALLBACK_MODELS`.
+- Image uploads now automatically enter the same resource-processing path as supported documents and lecture recordings; the Studio Library also exposes an explicit retry/analyse action for image sources.
+- Increased analyzed source text capacity to 45,000 characters, indexed all analyzed chunks within that limit, and added a visible note when the source is longer and the generated notes cover only its beginning.
+- Scanned/image-only PDFs are still not OCR processed. The current PDF parser extracts selectable text only; page rendering and per-page OCR are a separate remaining implementation.
+- PPTX files can be uploaded but are not yet processed by the document-analysis endpoint. This remains a known gap; the UI must not imply that they have been analysed.
+
+Configuration: set `STUDYMATE_OCR_MODEL` to a vision-capable model already permitted by the existing OpenRouter model allow-list. No default model is assumed. Apply no new database migration for image OCR; image text is stored in the existing source chunks and generated note records.
+
+Verification: GitHub Actions caught and helped correct malformed OCR-route formatting and an incorrect CBT route import. A fresh TypeScript/build run is in progress after those corrections; do not regard this phase as verified until the latest run succeeds.

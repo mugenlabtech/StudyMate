@@ -18,7 +18,12 @@ export async function GET(request:Request){
   const perPage=25;
   const {data,error}=await admin.auth.admin.listUsers({page,perPage});
   if(error)throw new AdminError(503,'Unable to load user accounts');
-  return NextResponse.json({data:data.users.map(publicUser),page,limit:perPage,total:data.total??null,hasNext:data.nextPage!=null&&data.nextPage>page},{headers:noStore});
+  const ids=data.users.map(u=>u.id);
+  const {data:profiles, error:profileError}=ids.length?await admin.from('profiles').select('id,preferred_name,academic_institution_id,academic_department_id,academic_level,academic_semester,academic_institutions(name),academic_faculties(name),academic_departments(name)').in('id',ids):{data:[],error:null};
+  if(profileError)throw new AdminError(503,'Unable to load student academic profiles');
+  const profileMap=new Map((profiles||[]).map((p:any)=>[p.id,p]));
+  const rows=data.users.map(u=>{const p:any=profileMap.get(u.id)||{};const base=publicUser(u);return {...base,name:base.name||p.preferred_name||'',institution:p.academic_institutions?.name||'',faculty:p.academic_faculties?.name||'',department:p.academic_departments?.name||'',level:p.academic_level??null,semester:p.academic_semester||'',profile_complete:Boolean(p.academic_level&&p.academic_department_id&&p.academic_institution_id)};});
+  return NextResponse.json({data:rows,page,limit:perPage,total:data.total??null,hasNext:data.nextPage!=null&&data.nextPage>page},{headers:noStore});
  }catch(e){return adminFailure(e);}
 }
 export async function PATCH(request:Request){

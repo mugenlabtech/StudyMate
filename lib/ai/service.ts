@@ -16,6 +16,7 @@ export async function generateAcademicAI(
     topicId?: string;
     sourceIds?: string[];
     model?: string;
+    maxTokens?: number;
     conversationId?: string;
     signal?: AbortSignal;
   },
@@ -159,6 +160,7 @@ Student request: ${prompt}`,
     let response = await complete(messages, {
       model: params.model,
       signal: params.signal,
+      maxTokens: params.maxTokens,
     });
 
     usedModel = response.model;
@@ -199,7 +201,7 @@ Keep the response short enough to finish completely.`,
               {
                 model: params.model,
                 signal: params.signal,
-                maxTokens: 1600,
+                maxTokens: params.maxTokens ?? 1600,
               },
             );
 

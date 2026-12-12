@@ -38,7 +38,16 @@ export async function POST(request:Request,{params}:{params:Promise<{resource:st
   if(resource==='expenses'&&(!(typeof record.amount==='number')||record.amount<=0))throw new AdminError(400,'Amount must be positive');
   const {data,error}=await admin.from(table).insert(record).select('*').single();
   if(error)throw new AdminError(400,error.message);
-  await audit(admin,user.id,'create',resource+':'+data.id,{fields:Object.keys(record)});
+  if(resource==='courses'&&data.status==='approved'&&data.department_id&&data.level){
+   const {error:offeringError}=await admin.from('academic_course_offerings').upsert({
+    course_id:data.id,department_id:data.department_id,level:data.level,semester:data.semester||null,active:true
+   },{onConflict:'course_id,department_id,level,semester,academic_session'});
+   if(offeringError){
+    await admin.from('academic_courses').delete().eq('id',data.id);
+    throw new AdminError(400,'Course was not saved because its student offering could not be created: '+offeringError.message);
+   }
+  }
+  await audit(admin,user.id,'create',resource+':'+data.id,{fields:Object.keys(record),offeringCreated:resource==='courses'&&!!data.department_id&&!!data.level});
   return NextResponse.json({data},{status:201});
  }catch(error){return adminFailure(error);}
 }

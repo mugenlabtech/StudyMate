@@ -33,7 +33,7 @@ export function normalizeError(error: unknown): AIError {
 
 type Message = {
   role: 'system' | 'user' | 'assistant';
-  content: string;
+  content: string | Array<{ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string; detail?: 'high' } }>;
 };
 
 type Usage = {

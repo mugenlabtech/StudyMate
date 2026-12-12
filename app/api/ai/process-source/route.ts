@@ -63,7 +63,7 @@ export async function POST(request:Request){
   if(update.error||!update.data)throw new AIError('PROCESSING_BUSY',409,'Document is already being processed');
   const downloaded=await admin.storage.from('private-sources').download(source.object_path);
   if(downloaded.error||!downloaded.data)throw new AIError('DOWNLOAD_FAILED',502,'Could not read the uploaded document');
-  if(downloaded.data.size>8*1024*1024)throw new AIError('FILE_TOO_LARGE',413,'Maximum supported document size is 8 MB');
+  if(downloaded.data.size>24*1024*1024)throw new AIError('FILE_TOO_LARGE',413,'Maximum supported document size is 24 MB.');
   const buffer=Buffer.from(await downloaded.data.arrayBuffer());let extracted='';let transcriptionModel:string|null=null;
   if(source.kind==='image'){
     const mime=downloaded.data.type.toLowerCase();

@@ -55,13 +55,13 @@ Verification status: source changes committed to the development branch. A local
 ## 2026-12-12 — Lecture transcription pipeline added
 
 - Audio recordings are now accepted by the existing source-processing endpoint alongside TXT, PDF and DOCX.
-- Added a provider-neutral, OpenAI-compatible speech-to-text adapter. It requires server-only `STUDYMATE_STT_BASE_URL`, `STUDYMATE_STT_API_KEY` and `STUDYMATE_STT_MODEL` settings; no speech provider or API key is assumed.
+- Added OpenRouter-native speech-to-text using the existing `OPENROUTER_API_KEY` and `/audio/transcriptions` endpoint. The default transcription model is `openai/whisper-large-v3-turbo`; `STUDYMATE_STT_MODEL` can override it.
 - Uploaded/recorded audio now triggers transcription and then uses the configured StudyMate OpenRouter model to generate study notes from the transcript.
 - Original transcripts are persisted separately in `source_transcripts`, while transcript chunks are indexed in the existing source-chunk store for course-grounded AI tools.
 - Studio Library now offers a “Transcribe & analyse” action and a “View transcript” action for completed audio recordings.
 - Added migration `0008_source_transcripts.sql`.
 
-Deployment: apply migration 0008 and configure an HTTPS speech-to-text endpoint implementing `POST /audio/transcriptions`. Without those settings, recordings remain safely stored and the UI returns an explicit configuration error rather than pretending transcription succeeded.
+Deployment: apply migration 0008. Lecture transcription uses the existing OpenRouter key; no second provider URL or API key is required. Ensure the OpenRouter account has transcription credits and that the selected transcription model is available. The default is `openai/whisper-large-v3-turbo`.
 
 Verification: implementation is committed, but provider credentials, a real audio file, database migrations, TypeScript compilation and end-to-end processing have not been tested in this environment.
 
@@ -94,3 +94,22 @@ Added `.github/workflows/verify.yml` to run `npm ci`, `npm run typecheck` and `n
 Configuration: set `STUDYMATE_OCR_MODEL` to a vision-capable model already permitted by the existing OpenRouter model allow-list. No default model is assumed. Apply no new database migration for image OCR; image text is stored in the existing source chunks and generated note records.
 
 Verification: GitHub Actions caught and helped correct malformed OCR-route formatting and an incorrect CBT route import. A fresh TypeScript/build run is in progress after those corrections; do not regard this phase as verified until the latest run succeeds.
+
+
+## 2026-12-12 — Connected learning resources and Studio repair
+
+- Lecture transcription now calls OpenRouter's dedicated speech-to-text endpoint with the existing server-side OpenRouter key. It defaults to `openai/whisper-large-v3-turbo`; an optional `STUDYMATE_STT_MODEL` override is supported. This removes the previous requirement for a separate STT provider URL and API key.
+- Increased the stored source size ceiling from 8 MB to 24 MB, aligned with the transcription upload ceiling.
+- The AI course-context loader now includes saved course notes (typed and AI-generated) as well as indexed chunks from completed source uploads. It excludes unprocessed/failed uploads from grounding.
+- CBT generation, concept maps, revision content and storyboard drafting now require actual course material in the shared context. Typed notes can satisfy this requirement; processed PDFs and lecture transcripts are also included.
+- Course Notes now lists every note for the selected course rather than only the first one. Editing a note updates that specific record; creating a new note no longer overwrites the first note. Notes can be printed or saved as PDF through the browser print dialog.
+- Profile completion is now determined by the actual academic fields rather than the onboarding timestamp alone. Added a Profile control in the workspace header so students can reopen and edit their academic details.
+- Animated lessons now show an explicit video-player placeholder and disclose that video generation is not connected. A text storyboard is no longer presented as a generated video.
+
+Remaining limitations:
+- Long lecture recordings are still processed in a single transcription request. Very long files may exceed the provider/function time limit; resumable chunked background transcription is a separate required phase.
+- Scanned/image-only PDFs remain unsupported; selectable-text PDFs are supported. Per-page rendering and OCR are still needed.
+- PowerPoint files can be uploaded but are not yet extracted into course context.
+- Video generation and stored playable video output are not implemented. The player is a placeholder, not a working generated-video feature.
+- Browser print-to-PDF uses the browser's print dialog; a dedicated server-generated PDF export is not yet implemented.
+- These changes require GitHub Actions verification and live acceptance tests with the user's OpenRouter account, Supabase migrations and actual lecture recordings. Passing CI alone does not prove transcription provider access or live database behaviour.

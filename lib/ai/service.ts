@@ -78,6 +78,10 @@ export async function generateAcademicAI(
       'notes',
       'glossary',
       'document_explanation',
+      'cbt',
+      'diagram',
+      'video_storyboard',
+      'revision',
     ]);
 
     if (sourceRequiredFeatures.has(feature) && chunks.length === 0) {

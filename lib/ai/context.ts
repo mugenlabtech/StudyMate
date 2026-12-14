@@ -25,7 +25,7 @@ export async function loadCourseContext(
 
   const {data:notes,error:notesError}=await db.from('notes')
     .select('id,body,source_id').eq('owner_id',userId).eq('course_id',courseId)
-    .order('created_at',{ascending:false}).limit(12);
+    .order('saved_at',{ascending:false}).limit(12);
   if(notesError)throw new AIError('NOTE_RETRIEVAL_FAILED',503,'Could not load saved course notes');
 
   const ids=(sources||[]).map(s=>s.id);

@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { authenticatedDatabase } from '../../../../../lib/ai/auth';
-import { AIError, normalizeError } from '../../../../../lib/ai/openrouter';
-import { downloadStudyVideo, getStudyVideo, studyVideoModel, submitStudyVideo } from '../../../../../lib/ai/video';
+import { authenticatedDatabase } from '../../../../lib/ai/auth';
+import { AIError, normalizeError } from '../../../../lib/ai/openrouter';
+import { downloadStudyVideo, getStudyVideo, studyVideoModel, submitStudyVideo } from '../../../../lib/ai/video';
 export const runtime='nodejs'; export const maxDuration=60;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function adminClient(){const u=process.env.NEXT_PUBLIC_SUPABASE_URL,k=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!u||!k)throw new AIError('VIDEO_STORAGE_NOT_CONFIGURED',503,'Video storage is not configured.');return createClient(u,k,{auth:{persistSession:false,autoRefreshToken:false}});}

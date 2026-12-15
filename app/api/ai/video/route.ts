@@ -37,7 +37,24 @@ async function signedResult(admin: ReturnType<typeof adminClient>, job: any) {
 export async function POST(request: Request) {
   try {
     const { db, user } = await authenticatedDatabase(request);
-    const body = await request.json() as { courseId?: string; prompt?: string; title?: string };
+    const body = await request.json() as { courseId?: string; prompt?: string; title?: string; retryJobId?: string };
+    if (body.retryJobId) {
+      if (!uuid.test(body.retryJobId)) throw new AIError('INVALID_INPUT', 400, 'Invalid video job ID.');
+      const admin = adminClient();
+      const { data: previous, error: previousError } = await admin.from('video_generation_jobs').select('*').eq('id', body.retryJobId).eq('owner_id', user.id).maybeSingle();
+      if (previousError || !previous) throw new AIError('VIDEO_NOT_FOUND', 404, 'Video job not found.');
+      if (previous.status !== 'failed') throw new AIError('VIDEO_NOT_RETRYABLE', 409, 'Only failed video renders can be retried.');
+      if ((previous.retry_count || 0) >= 2) throw new AIError('VIDEO_RETRY_LIMIT', 429, 'This video has reached its two-retry limit.');
+      const upstream = await submitStudyVideo(previous.prompt, request.signal);
+      if (!upstream.id) throw new AIError('VIDEO_INVALID_RESPONSE', 502, 'OpenRouter did not return a retry job ID.');
+      const { data: retried, error: retryError } = await admin.from('video_generation_jobs').update({
+        provider_job_id: upstream.id, status: normalizeStatus(upstream.status || 'pending'),
+        retry_count: (previous.retry_count || 0) + 1, last_error: null, storage_path: null,
+        captions_path: null, completed_at: null,
+      }).eq('id', previous.id).eq('owner_id', user.id).eq('status', 'failed').select('id,status,title,model,created_at,source_refs').single();
+      if (retryError || !retried) throw new AIError('VIDEO_RETRY_SAVE_FAILED', 503, 'The retry was submitted but StudyMate could not update the job record.');
+      return NextResponse.json({ job: retried }, { status: 202, headers: { 'Cache-Control': 'no-store' } });
+    }
     if (!body.courseId || !uuid.test(body.courseId) || typeof body.prompt !== 'string' || body.prompt.trim().length < 3 || body.prompt.length > 3000) {
       throw new AIError('INVALID_INPUT', 400, 'Choose a course and describe the concept you want explained.');
     }

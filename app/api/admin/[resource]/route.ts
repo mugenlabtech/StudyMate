@@ -64,3 +64,18 @@ export async function PATCH(request:Request,{params}:{params:Promise<{resource:s
   return NextResponse.json({data});
  }catch(error){return adminFailure(error);}
 }
+export async function DELETE(request:Request,{params}:{params:Promise<{resource:string}>}){
+ try{
+  const {admin,user}=await adminContext(request);const {resource}=await params;
+  const table=tableOf(resource);
+  const deletable=new Set<Resource>(['institutions','faculties','departments','courses','questions','papers','expenses']);
+  if(!deletable.has(resource as Resource))throw new AdminError(405,'This record cannot be deleted from this module');
+  const body=await request.json();
+  if(!body||typeof body.id!=='string'||!uuid.test(body.id))throw new AdminError(400,'A valid record ID is required');
+  const {data,error}=await admin.from(table).delete().eq('id',body.id).select('id').maybeSingle();
+  if(error)throw new AdminError(409,'Could not delete this record. It may still be referenced by students, course offerings or other academic records. Archive it or remove its dependencies first.');
+  if(!data)throw new AdminError(404,'Record not found');
+  await audit(admin,user.id,'delete',resource+':'+body.id,{});
+  return NextResponse.json({success:true,id:body.id});
+ }catch(error){return adminFailure(error);}
+}

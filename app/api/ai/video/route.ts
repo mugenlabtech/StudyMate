@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     if (!Array.isArray(body.materialIds) || body.materialIds.length < 1 || body.materialIds.length > 8) throw new AIError('SELECT_MATERIALS', 400, 'Select one to eight specific course materials before generating the video.');
     const lesson = await buildGroundedVideoLesson(db, user.id, body.courseId, body.prompt.trim(), body.materialIds, request.signal);
     const prompt = [
-      'Generate an 8-second, 16:9, 720p educational visual clip for a university lesson.',
+      'Generate a 5-second, 16:9, 480p educational visual clip for a university lesson.',
       'The following narration and visual plan were derived from the student\'s authorised course materials. Preserve their meaning exactly.',
       'Do not introduce extra scientific claims, labels, numbers or terminology. Avoid gibberish text and subtitles; captions are supplied separately.',
       'Lesson title: ' + lesson.title,

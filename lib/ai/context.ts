@@ -16,7 +16,7 @@ export async function loadCourseContext(
   let query=db.from('sources').select('id,kind,version,topic_id,processing_state')
     .eq('owner_id',userId).eq('course_id',courseId).eq('processing_state','completed');
   if(topicId)query=query.eq('topic_id',topicId);
-  if(sourceIds!==undefined)query=query.in('id',sourceIds);
+  if(sourceIds!==undefined)query=sourceIds.length?query.in('id',sourceIds):query.eq('id','00000000-0000-0000-0000-000000000000');
   const {data:sources,error:sourceError}=await query.order('created_at',{ascending:false}).limit(15);
   if(sourceError)throw new AIError('SOURCE_RETRIEVAL_FAILED',503,'Could not load authorized processed sources');
   if(sourceIds?.length && sourceIds.some(id=>!sources?.some(s=>s.id===id))) {

@@ -7,9 +7,11 @@ export async function buildGroundedVideoLesson(db:SupabaseClient,userId:string,c
  if(!Array.isArray(selected)||selected.length<1||selected.length>8)throw new AIError('SELECT_MATERIALS',400,'Select between one and eight course materials for this video.');
  const {data:course,error:ce}=await db.from('courses').select('id,code,title').eq('id',courseId).eq('owner_id',userId).single();
  if(ce||!course)throw new AIError('COURSE_NOT_FOUND',404,'Course not found.');
+ if(selected.some(x=>!x||typeof x!=='object'||!['source','note'].includes(x.type)||typeof x.id!=='string'||!/^([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(x.id)))throw new AIError('INVALID_MATERIAL',400,'Invalid material selection.');
+ const keys=selected.map(x=>x.type+':'+x.id);
+ if(new Set(keys).size!==keys.length)throw new AIError('INVALID_MATERIAL',400,'Remove duplicate materials from your selection.');
  const sourceIds=[...new Set(selected.filter(x=>x.type==='source').map(x=>x.id))];
  const noteIds=[...new Set(selected.filter(x=>x.type==='note').map(x=>x.id))];
- if(selected.some(x=>!x||!['source','note'].includes(x.type)||typeof x.id!=='string'))throw new AIError('INVALID_MATERIAL',400,'Invalid material selection.');
  const excerpts:{source_id:string;label:string;content:string}[]=[];
  if(sourceIds.length){
   const {data:sources,error}=await db.from('sources').select('id,kind,processing_state,object_path').eq('owner_id',userId).eq('course_id',courseId).eq('processing_state','completed').in('id',sourceIds);
@@ -17,10 +19,15 @@ export async function buildGroundedVideoLesson(db:SupabaseClient,userId:string,c
   const {data:transcripts,error:te}=await db.from('source_transcripts').select('source_id,transcript').eq('owner_id',userId).in('source_id',sourceIds);
   if(te)throw new AIError('MATERIAL_LOAD_FAILED',503,'Could not load lecture transcripts.');
   const transcriptMap=new Map((transcripts||[]).map(t=>[t.source_id,t.transcript]));
-  const chunkSources=sources.filter(s=>!transcriptMap.has(s.id)).map(s=>s.id);
-  let chunks:any[]=[];
-  if(chunkSources.length){const {data,error:xe}=await db.from('source_chunks').select('id,source_id,content,page_number,start_ms').in('source_id',chunkSources).order('ordinal').limit(60);if(error)throw new AIError('MATERIAL_LOAD_FAILED',503,'Could not load selected document text.');chunks=xe?[]:data||[];}
-  for(const s of sources){const name=(s.object_path||s.kind).split('/').pop()||s.kind;const transcript=transcriptMap.get(s.id);if(transcript)excerpts.push({source_id:s.id,label:'Lecture transcript · '+name,content:transcript.slice(0,14000)});else{const relevant=chunks.filter(c=>c.source_id===s.id);if(!relevant.length)throw new AIError('MATERIAL_EMPTY',422,'A selected file has no readable extracted content. Reprocess it or select another material.');excerpts.push({source_id:s.id,label:s.kind.toUpperCase()+' · '+name,content:relevant.map(c=>c.content).join('\n').slice(0,14000)});}}
+  for(const source of sources){
+   const name=(source.object_path||source.kind).split('/').pop()||source.kind;
+   const transcript=transcriptMap.get(source.id);
+   if(transcript){excerpts.push({source_id:source.id,label:'Lecture transcript · '+name,content:transcript.slice(0,14000)});continue;}
+   const {data:chunks,error:chunkError}=await db.from('source_chunks').select('id,source_id,content,page_number,start_ms').eq('source_id',source.id).order('ordinal').limit(24);
+   if(chunkError)throw new AIError('MATERIAL_LOAD_FAILED',503,'Could not load selected document text.');
+   if(!chunks?.length)throw new AIError('MATERIAL_EMPTY',422,'A selected file has no readable extracted content. Reprocess it or select another material.');
+   excerpts.push({source_id:source.id,label:source.kind.toUpperCase()+' · '+name,content:chunks.map(c=>c.content).join('\\n').slice(0,14000)});
+  }
  }
  if(noteIds.length){const {data:notes,error}=await db.from('notes').select('id,body,source_id,saved_at').eq('owner_id',userId).eq('course_id',courseId).in('id',noteIds);if(error||!notes||notes.length!==noteIds.length)throw new AIError('MATERIAL_NOT_FOUND',404,'One or more selected notes are not available in this course.');for(const n of notes){if(!n.body?.trim())continue;excerpts.push({source_id:n.id,label:'Saved study note',content:n.body.slice(0,14000)});}}
  if(!excerpts.length)throw new AIError('MATERIAL_EMPTY',422,'The selected materials contain no readable content.');

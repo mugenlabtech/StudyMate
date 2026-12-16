@@ -8,7 +8,7 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 function admin(){const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!url||!key)throw new AIError('STORAGE_NOT_CONFIGURED',503,'Secure file access is not configured');return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});}
 export async function GET(request:Request){
  try{
-  const {db,user}=await authenticatedDatabase(request);
+  const {user}=await authenticatedDatabase(request);
   const sourceId=new URL(request.url).searchParams.get('sourceId');
   if(!sourceId||!uuid.test(sourceId))throw new AIError('INVALID_INPUT',400,'A valid source ID is required');
   const service=admin();

@@ -24,7 +24,7 @@ test('video provider uses OpenRouter asynchronous video endpoints',()=>{
   const x=read('lib/ai/video.ts');
   assert.match(x,/\/videos/);
   assert.match(x,/unsigned_urls/);
-  assert.match(x,/generate_audio:false/);
+  assert.match(x,/generate_audio:true/);
 });
 test('account export is authenticated and scoped to the current user',()=>{
   const x=read('app/api/account/export/route.ts');

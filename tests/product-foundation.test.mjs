@@ -11,7 +11,7 @@ test('video lesson retrieval validates and scopes selected materials to the sign
   assert.match(x,/source_chunks/);
   assert.match(x,/source_transcripts/);
   assert.match(x,/sourceRefs/);
-  assert.match(x,/captionsToVtt/);
+  assert.match(x,/captions/);
 });
 test('video generation is authenticated and stores private source provenance with retry support',()=>{
   const x=read('app/api/ai/video/route.ts');

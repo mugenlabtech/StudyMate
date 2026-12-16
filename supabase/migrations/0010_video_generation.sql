@@ -11,6 +11,6 @@ create policy "Users can read their generated videos" on storage.objects for sel
 
 -- Fields required by the grounded lesson workflow, retries and caption sidecar.
 alter table public.video_generation_jobs add column if not exists lesson_script text;
-alter table public.video_generation_jobs add column if not exists source_refs jsonb not null default '[]'::jsonb;
+alter table public.video_generation_jobs add column if not exists source_refs uuid[] not null default '{}';
 alter table public.video_generation_jobs add column if not exists retry_count integer not null default 0;
 alter table public.video_generation_jobs add column if not exists captions_path text;

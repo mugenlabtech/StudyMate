@@ -6,12 +6,12 @@ Status values below preserve the baseline supplied for this project. Module 11 h
 
 | # | Module | Baseline status | Current delivery status | Minimum acceptance scenario |
 |---:|---|---|---|---|
-| 1 | Authentication and user management | NOT STARTED | Not acceptance-tested | Auth, data export and verified account deletion |
+| 1 | Authentication and user management | NOT STARTED | Account JSON export and typed-email deletion endpoints/UI added; cascade, storage cleanup and re-auth acceptance tests still required | Auth, data export and verified account deletion |
 | 2 | University-specific academic onboarding | PROTOTYPE | Prototype; institution and course setup need end-to-end verification | Onboarding and manual courses |
 | 3 | Intelligent student dashboard | PROTOTYPE | Prototype; progress aggregation not verified | Progress aggregation |
 | 4 | Course workspaces | PROTOTYPE | Partial foundation; cross-course isolation needs adversarial tests | Cross-course isolation |
 | 5 | AI lecture recording studio | PROTOTYPE | Recording/transcription foundation exists; permission denial, recovery and deletion need tests | Permission denial, recovery, verified deletion |
-| 6 | Intelligent note generation and editing | NOT STARTED | Generation exists in the current codebase; autosave, provenance and versioning are incomplete | Autosave, provenance and versioning |
+| 6 | Intelligent note generation and editing | NOT STARTED | Note revision history trigger added; autosave UX and provenance acceptance tests remain | Autosave, provenance and versioning |
 | 7 | AI document and textbook intelligence | NOT STARTED | Partial extraction pipeline; scanned-PDF OCR and corrupt-file recovery remain incomplete | Corrupt scan/OCR recovery |
 | 8 | Course-aware AI tutor | NOT STARTED | Tutor endpoint and course context exist; citation authorization and abstention need full validation | Authorized citations and abstention |
 | 9 | AI diagrams and illustrations | NOT STARTED | Diagram generation prompt/schema exists; rendered output review and accessible alt text remain | Scientific review and accessible alt text |
@@ -51,3 +51,13 @@ Do not mark a module complete based only on code presence. Require:
 - RLS/ownership checks where user data is involved;
 - a real integration test for external providers and storage;
 - evidence that failure and recovery paths work.
+
+
+## 2026-12-16 — Account privacy and note revision foundations
+
+- Added an authenticated JSON account export covering profile, courses, notes and revisions, sources/chunks, transcripts, flashcards, assessments, study tasks, AI records and generated-video job metadata.
+- Added a typed-email account deletion flow and student-facing Account & privacy page. Private source/video objects are cleaned before deleting the Supabase Auth user; selected institutional/financial audit records are anonymised rather than removed.
+- Added note revision history. When a saved note body changes, the previous body and source provenance are archived and the note version increments.
+- Added static regression checks for account export/deletion, note revision archiving and course-grounded video generation.
+
+Required migrations now include 0012 and 0013. These changes are committed to the development branch but have not been run against the live Supabase project. Account deletion is especially sensitive: verify every FK and storage bucket against the production schema, test with a disposable account, and confirm no orphaned storage remains before enabling it for real users. Typecheck, build and live integration acceptance are still outstanding.

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { authenticatedDatabase } from '../../../../lib/ai/auth';
 import { AIError, normalizeError } from '../../../../lib/ai/openrouter';
-import { captionsToVtt, buildGroundedVideoLesson, type GroundedVideoLesson } from '../../../../lib/ai/video-lesson';
+import { captionsToVtt, buildGroundedVideoLesson, type GroundedVideoLesson, type SelectedMaterial } from '../../../../lib/ai/video-lesson';
 import { downloadStudyVideo, getStudyVideo, studyVideoModel, submitStudyVideo } from '../../../../lib/ai/video';
 
 export const runtime = 'nodejs';
@@ -37,7 +37,7 @@ async function signedResult(admin: ReturnType<typeof adminClient>, job: any) {
 export async function POST(request: Request) {
   try {
     const { db, user } = await authenticatedDatabase(request);
-    const body = await request.json() as { courseId?: string; prompt?: string; title?: string; retryJobId?: string };
+    const body = await request.json() as { courseId?: string; prompt?: string; title?: string; materialIds?: SelectedMaterial[]; retryJobId?: string };
     if (body.retryJobId) {
       if (!uuid.test(body.retryJobId)) throw new AIError('INVALID_INPUT', 400, 'Invalid video job ID.');
       const admin = adminClient();
@@ -60,7 +60,8 @@ export async function POST(request: Request) {
     }
     // The lesson plan is built from this student's authorised, processed course notes,
     // document chunks and lecture transcripts before any paid video request is submitted.
-    const lesson = await buildGroundedVideoLesson(db, user.id, body.courseId, body.prompt.trim(), request.signal);
+    if (!Array.isArray(body.materialIds) || body.materialIds.length < 1 || body.materialIds.length > 8) throw new AIError('SELECT_MATERIALS', 400, 'Select one to eight specific course materials before generating the video.');
+    const lesson = await buildGroundedVideoLesson(db, user.id, body.courseId, body.prompt.trim(), body.materialIds, request.signal);
     const prompt = [
       'Generate an 8-second, 16:9, 720p educational visual clip for a university lesson.',
       'The following narration and visual plan were derived from the student\'s authorised course materials. Preserve their meaning exactly.',

@@ -33,7 +33,7 @@ export function normalizeError(error: unknown): AIError {
 
 type Message = {
   role: 'system' | 'user' | 'assistant';
-  content: string | Array<{ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string; detail?: 'high' } }>;
+  content: string | Array<{ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string; detail?: 'high' } } | { type: 'file'; file: { filename: string; file_data: string } }>;
 };
 
 type Usage = {
@@ -68,6 +68,7 @@ export async function complete(
     model?: string;
     signal?: AbortSignal;
     maxTokens?: number;
+    plugins?: Array<{id:string;pdf?:{engine:'cloudflare-ai'|'mistral-ocr'|'native'}}>;
   } = {},
 ) {
   const cfg = aiConfig();
@@ -125,6 +126,7 @@ export async function complete(
             messages,
             max_tokens: opts.maxTokens ?? 1600,
             temperature: 0.2,
+            ...(opts.plugins?.length ? { plugins: opts.plugins } : {}),
           }),
           signal: controller.signal,
           cache: 'no-store',

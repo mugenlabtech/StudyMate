@@ -7,3 +7,10 @@ create policy "Users can view their own generated videos" on public.video_genera
 create policy "Users can create their own generated videos" on public.video_generation_jobs for insert to authenticated with check(auth.uid()=owner_id);
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('generated-videos','generated-videos',false,209715200,array['video/mp4']) on conflict(id) do update set public=false,file_size_limit=209715200,allowed_mime_types=array['video/mp4'];
 create policy "Users can read their generated videos" on storage.objects for select to authenticated using(bucket_id='generated-videos' and (storage.foldername(name))[1]=auth.uid()::text);
+
+
+-- Fields required by the grounded lesson workflow, retries and caption sidecar.
+alter table public.video_generation_jobs add column if not exists lesson_script text;
+alter table public.video_generation_jobs add column if not exists source_refs uuid[] not null default '{}';
+alter table public.video_generation_jobs add column if not exists retry_count integer not null default 0;
+alter table public.video_generation_jobs add column if not exists captions_path text;

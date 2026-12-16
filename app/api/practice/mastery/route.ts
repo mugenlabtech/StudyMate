@@ -18,8 +18,8 @@ export async function GET(request: Request) {
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!serviceUrl || !serviceKey) throw new AIError('PRACTICE_NOT_CONFIGURED', 503, 'Mastery tracking is not configured.');
     const admin = createClient(serviceUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data, error } = await admin.from('topic_mastery').select('topic,attempts,correct_count,mastery_score,last_practiced_at,next_review_at')
-      .eq('owner_id', user.id).eq('course_id', courseId).order('mastery_score', { ascending: true });
+    const { data, error } = await admin.from('topic_mastery').select('topic,attempts,correct_count,mastery_score,weakness_score,correct_streak,latest_result,last_practiced_at,next_review_at')
+      .eq('owner_id', user.id).eq('course_id', courseId).order('weakness_score', { ascending: false });
     if (error) throw new AIError('MASTERY_UNAVAILABLE', 503, 'Could not load topic mastery.');
     return NextResponse.json({ topics: data || [] }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {

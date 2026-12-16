@@ -16,7 +16,7 @@ export async function loadCourseContext(
   let query=db.from('sources').select('id,kind,version,topic_id,processing_state')
     .eq('owner_id',userId).eq('course_id',courseId).eq('processing_state','completed');
   if(topicId)query=query.eq('topic_id',topicId);
-  if(sourceIds?.length)query=query.in('id',sourceIds);
+  if(sourceIds!==undefined)query=query.in('id',sourceIds);
   const {data:sources,error:sourceError}=await query.order('created_at',{ascending:false}).limit(15);
   if(sourceError)throw new AIError('SOURCE_RETRIEVAL_FAILED',503,'Could not load authorized processed sources');
   if(sourceIds?.length && sourceIds.some(id=>!sources?.some(s=>s.id===id))) {
@@ -28,14 +28,16 @@ export async function loadCourseContext(
     .order('saved_at',{ascending:false}).limit(12);
   if(notesError)throw new AIError('NOTE_RETRIEVAL_FAILED',503,'Could not load saved course notes');
 
+  // Retrieve a small, ordered window from each authorised source instead of
+  // applying one global limit that lets a single large PDF crowd out every other file.
   const ids=(sources||[]).map(s=>s.id);
-  let sourceChunks:Array<{id:string;source_id:string;content:string;page_number:number|null;start_ms:number|null}>=[];
+  const sourceChunks:Array<{id:string;source_id:string;content:string;page_number:number|null;start_ms:number|null}>=[];
   if(ids.length){
-    const {data:chunks,error}=await db.from('source_chunks')
-      .select('id,source_id,content,page_number,start_ms').in('source_id',ids)
-      .order('ordinal').limit(36);
-    if(error)throw new AIError('SOURCE_RETRIEVAL_FAILED',503,'Source retrieval failed');
-    sourceChunks=(chunks||[]);
+    const batches=await Promise.all(ids.map(sourceId=>db.from('source_chunks')
+      .select('id,source_id,content,page_number,start_ms').eq('source_id',sourceId)
+      .order('ordinal').limit(3)));
+    if(batches.some(result=>result.error))throw new AIError('SOURCE_RETRIEVAL_FAILED',503,'Source retrieval failed');
+    for(const batch of batches)sourceChunks.push(...(batch.data||[]));
   }
 
   // Saved notes are first-class learning material too. This includes typed notes
